@@ -1338,26 +1338,6 @@ function updateFormatServiceSuggest() {
     sourceIsPhysical &&
     !service &&
     !nameHasWebMarker;
-  const hasItalianSubsOnly = (() => {
-    if (!state.mediaInfo || state.mediaInfo.error) {
-      return false;
-    }
-    const audioTracks = getAudioTracks(state.mediaInfo);
-    const audioLangs = audioTracks
-      .map((track) => normalizeLangTag(getTrackLang(track)))
-      .filter(Boolean);
-    const hasItalianAudio = audioLangs.includes('ITA');
-    if (hasItalianAudio) {
-      return false;
-    }
-    const tracks = state.mediaInfo?.media?.track || [];
-    const textTracks = tracks.filter((track) => track['@type'] === 'Text');
-    const subLangs = textTracks
-      .map((track) => normalizeLangTag(getTrackLang(track)))
-      .filter(Boolean);
-    return subLangs.includes('ITA');
-  })();
-
   logDebug('suggest: decision', {
     baseName,
     nameFormat,
@@ -1370,8 +1350,7 @@ function updateFormatServiceSuggest() {
     formatReason,
     finalSource: source || '',
     sourceReason,
-    isConfidentEncode,
-    extraSubs: hasItalianSubsOnly
+    isConfidentEncode
   });
 
   // Se formato sconosciuto o rilevato come Encode (potrebbe essere WEB-DL da NF/HMAX), chiedi all'utente.
@@ -1415,7 +1394,7 @@ function updateFormatServiceSuggest() {
     }
   }
 
-  if (!format && !service && !source && !repack && !hasItalianSubsOnly) {
+  if (!format && !service && !source && !repack) {
     ui.formatSuggestRow.classList.remove('is-empty');
     const emptyText = 'Suggerimento nome/MediaInfo: Nessun suggerimento specifico disponibile.';
     if (ui.formatSuggestText.dataset.lastHtml !== emptyText) {
@@ -1461,13 +1440,6 @@ function updateFormatServiceSuggest() {
       label: 'Repack:',
       value: repack,
       reason: 'Rilevato da parsing del nome file: token repack'
-    });
-  }
-  if (hasItalianSubsOnly) {
-    parts.push({
-      label: 'Extra:',
-      value: 'SUBS',
-      reason: 'Rilevato dal parsing MediaInfo: sottotitoli ITA senza audio ITA'
     });
   }
   if (!parts.length) {
@@ -1680,27 +1652,6 @@ function getFormState() {
   const languageTagInFolders = settings.renameLangInFolders !== false;
   const languageTagInFiles = settings.renameLangInFiles !== false;
   const allowNoGroupTag = settings.autoNoGroupTag !== false;
-  const subsTag = (() => {
-    if (!state.mediaInfo || state.mediaInfo.error) {
-      return '';
-    }
-    const audioTracks = getAudioTracks(state.mediaInfo);
-    const hasItalianAudio = audioTracks.some((track) => {
-      const lang = normalizeLangTag(getTrackLang(track));
-      if (lang !== 'ITA') {
-        return false;
-      }
-      const title = String(track.Title || track.title || '').toLowerCase();
-      return !title.includes('commentary');
-    });
-    if (hasItalianAudio) {
-      return '';
-    }
-    const tracks = state.mediaInfo?.media?.track || [];
-    const textTracks = tracks.filter((track) => track['@type'] === 'Text');
-    const hasItalianSubs = textTracks.some((track) => normalizeLangTag(getTrackLang(track)) === 'ITA');
-    return hasItalianSubs ? '[SUBS]' : '';
-  })();
 
   const type = ui.typeSelect.value;
   const isSeason = type === 'tv-season' || type === 'anime-season';
@@ -1734,7 +1685,6 @@ function getFormState() {
     videoCodec: ui.videoCodecInput.value.trim(),
     is3d: ui.threeDCheckbox.checked,
     tag: getResolvedTag(),
-    subsTag,
     allowNoGroupTag
   };
 }
