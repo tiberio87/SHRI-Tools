@@ -66,6 +66,15 @@ jobs:
             gh release create "${TAG}" --title "${TAG}" --target "${GITHUB_SHA}" --generate-notes
           fi
 
+  publish-docker:
+    needs: prepare-release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      release_tag: ${{ needs.prepare-release.outputs.tag }}
+
   build-windows:
     needs: prepare-release
     runs-on: windows-latest
